@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: prediction
-          image: fawazcp/ipl-prediction:v1   # change to your repo
+          image: iplpredictionappacr.azurecr.io/ipl-prediction:__TAG__   # change to your repo
           imagePullPolicy: IfNotPresent
           env:
             - name: REDIS_HOST
