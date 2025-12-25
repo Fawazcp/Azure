@@ -1,0 +1,83 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - ipl-project/prediction/*
+      - ipl-project/k8s/prediction-deploy.yaml
+      - azure-pipelines.yml
+
+variables:
+  azureSubscription: 'fawaz-azure-conn'
+  acrServiceConnection: 'iplpredictionappacr'
+
+  acrLoginServer: 'iplpredictionappacr.azurecr.io'
+  imageRepository: 'ipl-prediction'
+  imageTag: '$(Build.BuildId)'
+
+  aksResourceGroup: 'ipl-prediction-app-rg'
+  aksClusterName: 'ipl-prediction-app-cluster'
+  kubernetesNamespace: 'ipl-prediction'
+
+pool:
+  name: 'agent-pool'
+
+stages:
+- stage: Build_Push
+  displayName: Build and push prediction image
+  jobs:
+  - job: BuildAndPush
+    steps:
+    - checkout: self
+
+    - bash: |
+        echo "Build.SourcesDirectory = $(Build.SourcesDirectory)"
+        echo "Top-level contents:"
+        ls
+        echo "ipl-project contents:"
+        ls ipl-project
+        echo "prediction contents:"
+        ls ipl-project/prediction
+      displayName: 'Debug list files'
+
+    - task: Docker@2
+      displayName: Build and push image
+      inputs:
+        containerRegistry: '$(acrServiceConnection)'
+        repository: '$(imageRepository)'
+        command: 'buildAndPush'
+        Dockerfile: 'ipl-project/prediction/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)'
+        tags: |
+          $(imageTag)
+
+- stage: Deploy
+  displayName: Deploy prediction to AKS
+  dependsOn: Build_Push
+  jobs:
+  - job: DeployPrediction
+    steps:
+    - checkout: self
+
+    - task: AzureCLI@2
+      displayName: AKS get-credentials and deploy
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          set -e
+          az aks get-credentials \
+            --resource-group $(aksResourceGroup) \
+            --name $(aksClusterName) \
+            --overwrite-existing
+
+          kubectl get ns $(kubernetesNamespace) || \
+            kubectl create namespace $(kubernetesNamespace)
+
+          sed "s#__TAG__#$(imageTag)#g" ipl-project/k8s/prediction-deploy.yaml \
+            > ipl-project/k8s/prediction-deploy.rendered.yaml
+
+          kubectl apply -n $(kubernetesNamespace) \
+            -f ipl-project/k8s/prediction-deploy.rendered.yaml
