@@ -66,10 +66,10 @@ stages:
         tags: '$(imageTag)'
 
 - stage: Deploy
-  displayName: Deploy prediction to AKS
+  displayName: Deploy prediction app to AKS
   dependsOn: Push
   jobs:
-  - job: DeployPrediction
+  - job: Deploy
     steps:
     - checkout: self
 
