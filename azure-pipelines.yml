@@ -89,8 +89,8 @@ stages:
           kubectl get ns $(kubernetesNamespace) || \
             kubectl create namespace $(kubernetesNamespace)
 
-          sed "s#__TAG__#$(imageTag)#g" IPL-prediction-app/k8s/prediction-deploy.yaml \
-            > IPL-prediction-app/k8s/prediction-deploy.rendered.yaml
+          sed "s#__TAG__#$(imageTag)#g" IPL-prediction-app/k8s/prediction.yaml \
+            > IPL-prediction-app/k8s/prediction.rendered.yaml
 
           kubectl apply -n $(kubernetesNamespace) \
-            -f IPL-prediction-app/k8s/prediction-deploy.rendered.yaml
+            -f IPL-prediction-app/k8s/prediction.rendered.yaml
