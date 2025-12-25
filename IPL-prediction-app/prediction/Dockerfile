@@ -11,3 +11,4 @@ COPY IPL-prediction-app/prediction/ ./
 
 ENV FLASK_APP=app.py
 CMD ["gunicorn", "-b", "0.0.0.0:80", "app:app"]
+
