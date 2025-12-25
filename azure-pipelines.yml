@@ -4,8 +4,8 @@ trigger:
       - main
   paths:
     include:
-      - ipl-project/prediction/*
-      - ipl-project/k8s/prediction-deploy.yaml
+      - IPL-prediction-app/prediction/*
+      - IPL-prediction-app/k8s/prediction-deploy.yaml
       - azure-pipelines.yml
 
 variables:
@@ -35,10 +35,10 @@ stages:
         echo "Build.SourcesDirectory = $(Build.SourcesDirectory)"
         echo "Top-level contents:"
         ls
-        echo "ipl-project contents:"
-        ls ipl-project
+        echo "IPL-prediction-app contents:"
+        ls IPL-prediction-app
         echo "prediction contents:"
-        ls ipl-project/prediction
+        ls IPL-prediction-app/prediction
       displayName: 'Debug list files'
 
     - task: Docker@2
@@ -47,7 +47,7 @@ stages:
         containerRegistry: '$(acrServiceConnection)'
         repository: '$(imageRepository)'
         command: 'buildAndPush'
-        Dockerfile: 'ipl-project/prediction/Dockerfile'
+        Dockerfile: 'IPL-prediction-app/prediction/Dockerfile'
         buildContext: '$(Build.SourcesDirectory)'
         tags: |
           $(imageTag)
@@ -76,8 +76,8 @@ stages:
           kubectl get ns $(kubernetesNamespace) || \
             kubectl create namespace $(kubernetesNamespace)
 
-          sed "s#__TAG__#$(imageTag)#g" ipl-project/k8s/prediction-deploy.yaml \
-            > ipl-project/k8s/prediction-deploy.rendered.yaml
+          sed "s#__TAG__#$(imageTag)#g" IPL-prediction-app/k8s/prediction-deploy.yaml \
+            > IPL-prediction-app/k8s/prediction-deploy.rendered.yaml
 
           kubectl apply -n $(kubernetesNamespace) \
-            -f ipl-project/k8s/prediction-deploy.rendered.yaml
+            -f IPL-prediction-app/k8s/prediction-deploy.rendered.yaml
