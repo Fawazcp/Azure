@@ -24,37 +24,50 @@ pool:
   name: 'agent-pool'
 
 stages:
-- stage: Build_Push
-  displayName: Build and push prediction image
+- stage: Build
+  displayName: Build prediction image
   jobs:
-  - job: BuildAndPush
+  - job: Build
     steps:
     - checkout: self
 
-    - bash: |
-        echo "Build.SourcesDirectory = $(Build.SourcesDirectory)"
-        echo "Top-level contents:"
-        ls
-        echo "IPL-prediction-app contents:"
-        ls IPL-prediction-app
-        echo "prediction contents:"
-        ls IPL-prediction-app/prediction
-      displayName: 'Debug list files'
+    # - bash: |
+    #     echo "Build.SourcesDirectory = $(Build.SourcesDirectory)"
+    #     echo "Top-level contents:"
+    #     ls
+    #     echo "IPL-prediction-app contents:"
+    #     ls IPL-prediction-app
+    #     echo "prediction contents:"
+    #     ls IPL-prediction-app/prediction
+    #   displayName: 'Debug list files'
 
     - task: Docker@2
-      displayName: Build and push image
+      displayName: Build docker image
       inputs:
         containerRegistry: '$(acrServiceConnection)'
         repository: '$(imageRepository)'
-        command: 'buildAndPush'
+        command: 'build'
         Dockerfile: 'IPL-prediction-app/prediction/Dockerfile'
         buildContext: '$(Build.SourcesDirectory)'
-        tags: |
-          $(imageTag)
+        tags: '$(imageTag)'
+
+- stage: Push
+  displayName: push prediction image to acr
+  jobs:
+  - job: Push
+    steps:
+    - checkout: self
+    - task: Docker@2
+      displayName: Push image
+      inputs:
+        containerRegistry: '$(acrServiceConnection)'
+        repository: '$(imageRepository)'
+        command: 'push'
+        tags: '$(imageTag)'
 
 - stage: Deploy
   displayName: Deploy prediction to AKS
-  dependsOn: Build_Push
+  dependsOn: Push
   jobs:
   - job: DeployPrediction
     steps:
