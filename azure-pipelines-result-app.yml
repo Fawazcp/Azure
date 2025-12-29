@@ -52,7 +52,7 @@ stages:
         tags: '$(imageTag)'
 
 - stage: Push
-  displayName: push prediction image to acr
+  displayName: push result image to acr
   jobs:
   - job: Push
     steps:
@@ -65,32 +65,32 @@ stages:
         command: 'push'
         tags: '$(imageTag)'
 
-# - stage: Deploy
-#   displayName: Deploy prediction app to AKS
-#   dependsOn: Push
-#   jobs:
-#   - job: Deploy
-#     steps:
-#     - checkout: self
+- stage: Deploy
+  displayName: Deploy resuly app to AKS
+  dependsOn: Push
+  jobs:
+  - job: Deploy
+    steps:
+    - checkout: self
 
-#     - task: AzureCLI@2
-#       displayName: AKS get-credentials and deploy
-#       inputs:
-#         azureSubscription: '$(azureSubscription)'
-#         scriptType: bash
-#         scriptLocation: inlineScript
-#         inlineScript: |
-#           set -e
-#           az aks get-credentials \
-#             --resource-group $(aksResourceGroup) \
-#             --name $(aksClusterName) \
-#             --overwrite-existing
+    - task: AzureCLI@2
+      displayName: AKS get-credentials and deploy
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        scriptType: bash
+        scriptLocation: inlineScript
+        inlineScript: |
+          set -e
+          az aks get-credentials \
+            --resource-group $(aksResourceGroup) \
+            --name $(aksClusterName) \
+            --overwrite-existing
 
-#           kubectl get ns $(kubernetesNamespace) || \
-#             kubectl create namespace $(kubernetesNamespace)
+          kubectl get ns $(kubernetesNamespace) || \
+            kubectl create namespace $(kubernetesNamespace)
 
-#           sed "s#__TAG__#$(imageTag)#g" IPL-prediction-app/k8s/prediction.yaml \
-#             > IPL-prediction-app/k8s/result.rendered.yaml
+          sed "s#__TAG__#$(imageTag)#g" IPL-prediction-app/k8s/prediction.yaml \
+            > IPL-prediction-app/k8s/result.rendered.yaml
 
-#           kubectl apply -n $(kubernetesNamespace) \
-#             -f IPL-prediction-app/k8s/result.rendered.yaml
+          kubectl apply -n $(kubernetesNamespace) \
+            -f IPL-prediction-app/k8s/result.rendered.yaml
