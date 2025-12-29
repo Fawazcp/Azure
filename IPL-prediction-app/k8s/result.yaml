@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: result
-          image: fawazcp/ipl-result:v1     # change to your repo
+          image: iplpredictionappacr.azurecr.io/ipl-result:__TAG__    # change to your repo
           imagePullPolicy: IfNotPresent
           env:
             - name: DB_HOST
@@ -40,5 +40,5 @@ spec:
   ports:
     - port: 80
       targetPort: 80
-  type: ClusterIP
+  type: LoadBalancer
 
