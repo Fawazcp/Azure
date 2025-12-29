@@ -26,11 +26,13 @@ spec:
         app: db
     spec:
       containers:
-        - name: db
+        - name: postgres
           image: postgres:16-alpine
           env:
             - name: POSTGRES_DB
               value: iplpredictions
+            - name: POSTGRES_USER
+              value: postgres  
             - name: POSTGRES_PASSWORD
               value: postgres
           ports:
