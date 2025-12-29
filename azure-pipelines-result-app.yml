@@ -1,0 +1,96 @@
+trigger:
+  branches:
+    include:
+      - main
+  paths:
+    include:
+      - IPL-prediction-app/result/*
+      - IPL-prediction-app/k8s/result-deploy.yaml
+      - azure-pipelines.yml
+
+variables:
+  azureSubscription: 'fawaz-azure-conn'
+  acrServiceConnection: 'iplpredictionappacr'
+
+  acrLoginServer: 'iplpredictionappacr.azurecr.io'
+  imageRepository: 'ipl-result'
+  imageTag: '$(Build.BuildId)'
+
+  aksResourceGroup: 'ipl-prediction-app-rg'
+  aksClusterName: 'ipl-prediction-app-cluster'
+  kubernetesNamespace: 'ipl-prediction'
+
+pool:
+  name: 'agent-pool'
+
+stages:
+- stage: Build
+  displayName: Build prediction image
+  jobs:
+  - job: Build
+    steps:
+    - checkout: self
+
+    # - bash: |
+    #     echo "Build.SourcesDirectory = $(Build.SourcesDirectory)"
+    #     echo "Top-level contents:"
+    #     ls
+    #     echo "IPL-prediction-app contents:"
+    #     ls IPL-prediction-app
+    #     echo "prediction contents:"
+    #     ls IPL-prediction-app/prediction
+    #   displayName: 'Debug list files'
+
+    - task: Docker@2
+      displayName: Build docker image
+      inputs:
+        containerRegistry: '$(acrServiceConnection)'
+        repository: '$(imageRepository)'
+        command: 'build'
+        Dockerfile: 'IPL-prediction-app/prediction/Dockerfile'
+        buildContext: '$(Build.SourcesDirectory)'
+        tags: '$(imageTag)'
+
+- stage: Push
+  displayName: push prediction image to acr
+  jobs:
+  - job: Push
+    steps:
+    - checkout: self
+    - task: Docker@2
+      displayName: Push image
+      inputs:
+        containerRegistry: '$(acrServiceConnection)'
+        repository: '$(imageRepository)'
+        command: 'push'
+        tags: '$(imageTag)'
+
+# - stage: Deploy
+#   displayName: Deploy prediction app to AKS
+#   dependsOn: Push
+#   jobs:
+#   - job: Deploy
+#     steps:
+#     - checkout: self
+
+#     - task: AzureCLI@2
+#       displayName: AKS get-credentials and deploy
+#       inputs:
+#         azureSubscription: '$(azureSubscription)'
+#         scriptType: bash
+#         scriptLocation: inlineScript
+#         inlineScript: |
+#           set -e
+#           az aks get-credentials \
+#             --resource-group $(aksResourceGroup) \
+#             --name $(aksClusterName) \
+#             --overwrite-existing
+
+#           kubectl get ns $(kubernetesNamespace) || \
+#             kubectl create namespace $(kubernetesNamespace)
+
+#           sed "s#__TAG__#$(imageTag)#g" IPL-prediction-app/k8s/prediction.yaml \
+#             > IPL-prediction-app/k8s/result.rendered.yaml
+
+#           kubectl apply -n $(kubernetesNamespace) \
+#             -f IPL-prediction-app/k8s/result.rendered.yaml
