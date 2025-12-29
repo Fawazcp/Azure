@@ -1,7 +1,9 @@
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-COPY IPL-prediction-app/worker
+COPY IPL-prediction-app/worker ./worker
+WORKDIR /src/worker
+
 RUN dotnet restore
 RUN dotnet publish -c Release -o /app
 
