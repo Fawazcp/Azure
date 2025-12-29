@@ -15,7 +15,7 @@ spec:
     spec:
       containers:
         - name: worker
-          image: fawazcp/ipl-worker:v1      # change to your repo
+          image: iplpredictionappacr.azurecr.io/ipl-worker:__TAG__      # change to your repo
           imagePullPolicy: IfNotPresent
           env:
             - name: REDIS_HOST
